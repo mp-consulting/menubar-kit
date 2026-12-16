@@ -8,8 +8,21 @@ import AppKit
 public enum SharedIcon {
     /// Outlined badge: the usual state.
     public static var standard: NSImage { image(one: standard1x, two: standard2x) }
-    /// Filled badge: an app in the group has something waiting.
-    public static var active: NSImage { image(one: active1x, two: active2x) }
+    /// Black badge with white letters: an app in the group has something waiting.
+    /// Not a template, so it stays black on light and dark menu bars alike.
+    public static var active: NSImage {
+        let filled = image(one: active1x, two: active2x)
+        let result = NSImage(size: size, flipped: false) { bounds in
+            // White under the badge shows through its cut-out letters; inset so no white edge shows.
+            NSColor.white.set()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 2.5, dy: 2.5), xRadius: 3, yRadius: 3).fill()
+            filled.isTemplate = false
+            filled.draw(in: bounds)
+            return true
+        }
+        result.accessibilityDescription = "MP Consulting apps, something waiting"
+        return result
+    }
 
     /// The size of the input-source badge ("FR"), so the two read alike.
     static let size = NSSize(width: 23, height: 18)
