@@ -14,14 +14,33 @@ public struct MenuBarMember: Codable, Sendable, Equatable, Identifiable {
     public var problem: String?
     /// Which app draws the shared icon: the lowest `order` running wins (ties go by `id`).
     public var order: Int
+    /// Commands in the shared icon's right-click menu, such as Settings or Quit, for an app whose own
+    /// icon had them. Optional, so members built before it still decode.
+    public var actions: [MenuBarAction]?
 
-    public init(id: String, name: String, symbol: String, badge: Int = 0, problem: String? = nil, order: Int = 100) {
+    public init(
+        id: String, name: String, symbol: String, badge: Int = 0, problem: String? = nil, order: Int = 100,
+        actions: [MenuBarAction]? = nil
+    ) {
         self.id = id
         self.name = name
         self.symbol = symbol
         self.badge = badge
         self.problem = problem
         self.order = order
+        self.actions = actions
+    }
+}
+
+/// A command a member offers in the shared icon's right-click menu.
+public struct MenuBarAction: Codable, Sendable, Equatable, Identifiable {
+    /// Passed back to the member's `onAction` when chosen.
+    public var id: String
+    public var title: String
+
+    public init(id: String, title: String) {
+        self.id = id
+        self.title = title
     }
 }
 
@@ -78,4 +97,7 @@ public struct GroupState: Sendable {
     public var totalBadge: Int { members.reduce(0) { $0 + $1.badge } }
 
     public var hasProblem: Bool { members.contains { $0.problem != nil } }
+
+    /// Members with right-click commands, in menu order.
+    public var membersWithActions: [MenuBarMember] { members.filter { !($0.actions ?? []).isEmpty } }
 }

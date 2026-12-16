@@ -13,6 +13,8 @@ enum Message: Codable, Equatable {
     case bye(String)
     /// From the leader: "open your panel under this rectangle" (screen coordinates).
     case open(target: String, anchor: Anchor)
+    /// From the leader: "run this command from your `actions`". Members built before it ignore it.
+    case perform(target: String, action: String)
 
     struct Anchor: Codable, Equatable {
         var x, y, width, height: Double

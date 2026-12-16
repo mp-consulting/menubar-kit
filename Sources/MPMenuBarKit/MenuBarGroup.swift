@@ -7,6 +7,7 @@ import Observation
 /// member is running, ``hidesOwnIcon`` turns true: the app hides its own icon, and the first member
 /// by `order` draws the shared one. Clicking it lists every member; choosing one calls that app's
 /// `onOpen` with the shared icon's frame, so it can show its panel there (see ``MenuBarPanel``).
+/// Right-clicking it lists the members' `actions` (Settings, Quit…), when any member has some.
 ///
 /// Members talk through `DistributedNotificationCenter`: no helper process, nothing to install.
 /// A member that crashes is dropped after ``GroupState/timeout`` and the next one takes over the icon.
@@ -37,6 +38,7 @@ public final class MenuBarGroup {
 
     @ObservationIgnored private var state: GroupState
     @ObservationIgnored private let onOpen: (NSRect) -> Void
+    @ObservationIgnored private let onAction: ((String) -> Void)?
     @ObservationIgnored private var statusItem: NSStatusItem?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var timer: Timer?
@@ -47,10 +49,14 @@ public final class MenuBarGroup {
 
     /// - Parameters:
     ///   - member: this app. Its `id` defaults to the bundle identifier in the usual case.
-    ///   - onOpen: show this app's panel under the given rectangle (screen coordinates).
-    public init(member: MenuBarMember, onOpen: @escaping (NSRect) -> Void) {
+    ///   - onOpen: show this app's panel under the given rectangle (screen coordinates). The app is
+    ///     not brought forward first: a panel that needs to be (`MenuBarPanel`) does it itself, and one
+    ///     that acts on the frontmost app (a window grid) still sees the user's app there.
+    ///   - onAction: run one of `member.actions`, chosen from the shared icon's right-click menu.
+    public init(member: MenuBarMember, onOpen: @escaping (NSRect) -> Void, onAction: ((String) -> Void)? = nil) {
         state = GroupState(me: member)
         self.onOpen = onOpen
+        self.onAction = onAction
         isEnabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
     }
 
@@ -86,6 +92,13 @@ public final class MenuBarGroup {
         removeStatusItem()
     }
 
+    /// Updates this app's right-click commands (for example an "Update to…" that comes and goes).
+    public func update(actions: [MenuBarAction]) {
+        guard actions != (state.me.actions ?? []) else { return }
+        state.updateMe { $0.actions = actions.isEmpty ? nil : actions }
+        if isEnabled { send(.hello(state.me)) }
+    }
+
     /// Updates this app's badge and problem in the shared menu.
     public func update(badge: Int, problem: String?) {
         guard badge != state.me.badge || problem != state.me.problem else { return }
@@ -107,8 +120,10 @@ public final class MenuBarGroup {
             state.left(id)
         case .open(let target, let anchor):
             guard target == state.me.id else { return }
-            NSApp.activate()
             onOpen(NSRect(x: anchor.x, y: anchor.y, width: anchor.width, height: anchor.height))
+        case .perform(let target, let action):
+            guard target == state.me.id else { return }
+            onAction?(action)
         }
         refresh()
     }
@@ -136,6 +151,7 @@ public final class MenuBarGroup {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             item.button?.target = self
             item.button?.action = #selector(clicked)
+            item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
             item.button?.imagePosition = .imageLeading
             item.button?.setAccessibilityLabel("MP Consulting apps")
             statusItem = item
@@ -154,6 +170,16 @@ public final class MenuBarGroup {
 
     @objc private func clicked() {
         guard let statusItem else { return }
+        let event = NSApp.currentEvent
+        let secondary = event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true
+        let menu = secondary && !state.membersWithActions.isEmpty ? actionsMenu() : membersMenu()
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
+    }
+
+    /// Left click: one row per app; choosing one opens its panel.
+    private func membersMenu() -> NSMenu {
         let menu = NSMenu()
         for member in state.members {
             let item = NSMenuItem(title: member.name, action: #selector(choose(_:)), keyEquivalent: "")
@@ -164,9 +190,35 @@ public final class MenuBarGroup {
             if let problem = member.problem, #available(macOS 14.4, *) { item.subtitle = problem }
             menu.addItem(item)
         }
-        statusItem.menu = menu
-        statusItem.button?.performClick(nil)
-        statusItem.menu = nil
+        return menu
+    }
+
+    /// Right click: each app's own commands under its name, as its own icon's menu had them.
+    private func actionsMenu() -> NSMenu {
+        let menu = NSMenu()
+        for (index, member) in state.membersWithActions.enumerated() {
+            if index > 0 { menu.addItem(.separator()) }
+            menu.addItem(.sectionHeader(title: member.name))
+            for action in member.actions ?? [] {
+                let item = NSMenuItem(title: action.title, action: #selector(perform(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = [member.id, action.id]
+                menu.addItem(item)
+            }
+        }
+        return menu
+    }
+
+    @objc private func perform(_ sender: NSMenuItem) {
+        guard let pair = sender.representedObject as? [String], pair.count == 2 else { return }
+        if pair[0] == state.me.id {
+            onAction?(pair[1])
+            return
+        }
+        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: pair[0]).first {
+            NSApp.yieldActivation(to: app)
+        }
+        send(.perform(target: pair[0], action: pair[1]))
     }
 
     @objc private func choose(_ sender: NSMenuItem) {

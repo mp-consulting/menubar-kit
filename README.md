@@ -34,6 +34,11 @@ MenuBarExtra(isInserted: Binding(get: { !group.hidesOwnIcon }, set: { _ in })) {
 
 `group.isEnabled` (stored per app, on by default) lets the user keep an app's own icon.
 
+An app whose own icon had a right-click menu (Settings, Quit…) passes `actions` in its `MenuBarMember` and an
+`onAction` handler; right-clicking the shared icon lists every app's actions under its name. `onOpen` is called
+without bringing the app forward first, so a panel that acts on the frontmost app (Panes' grid) still sees the
+user's app there.
+
 | App | `order` |
 |---|---|
 | Apple Mail MCP | 10 |

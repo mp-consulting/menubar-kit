@@ -8,8 +8,8 @@ Panes, Homeswift Wingman). A Swift package each app links; no helper process.
 | File | What it is |
 |---|---|
 | `GroupState` | Pure state: this app (`MenuBarMember`), the others it has heard from, the leader, badge totals, pruning |
-| `Messages` | The wire format: `hello`, `query`, `bye`, `open`, one JSON string under `payload` |
-| `MenuBarGroup` | The app side: listens and posts on `DistributedNotificationCenter`, heartbeat, `hidesOwnIcon`, the shared `NSStatusItem` and its menu |
+| `Messages` | The wire format: `hello`, `query`, `bye`, `open`, `perform`, one JSON string under `payload` |
+| `MenuBarGroup` | The app side: listens and posts on `DistributedNotificationCenter`, heartbeat, `hidesOwnIcon`, the shared `NSStatusItem`, its menu (left click) and the members' actions (right click) |
 | `MenuBarPanel` | A menu-bar-style panel for SwiftUI content, opened under any rectangle (the shared icon's frame) |
 | `SharedIcon` | The "MP" badge (template PNGs embedded as base64) and the dark pill with the count |
 | `Artwork/` | The badge sources: SVG and PNG at 23×18 pt, 1x and 2x |
@@ -34,6 +34,8 @@ swift package --package-path ~/dev/apple-mail-mcp unedit menubar-kit
   name (`…v1`) only for a change old members cannot ignore.
 - Members are taken to have quit after `GroupState.timeout` (12 s) without a `hello`; the heartbeat is 4 s.
 - Alone, an app keeps its own icon: the group exists only with two or more members.
+- The leader builds the shared menus, so a feature there only shows once the leader's kit has it: move every app to
+  a new kit release together.
 - **No resource bundles.** Apps are packaged by hand (`Scripts/build-app.sh`) without copying SwiftPM `*.bundle`
   folders, so `Bundle.module` would crash there. Embed small assets in code (see `SharedIcon`).
 - Order of the apps (`MenuBarMember.order`): Apple Mail MCP 10, Apple Calendar MCP 20, WhatsApp MCP 30, Panes 40,

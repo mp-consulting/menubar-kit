@@ -62,6 +62,22 @@ struct GroupStateTests {
         #expect(!state.isGrouped)
     }
 
+    @Test func olderMembersStillDecode() {
+        // A hello from a member built before `actions` existed.
+        let old = #"{"hello":{"_0":{"id":"a","name":"A","symbol":"star","badge":0,"order":5}}}"#
+        #expect(Message(userInfo: ["payload": old]) == .hello(MenuBarMember(id: "a", name: "A", symbol: "star", order: 5)))
+    }
+
+    @Test func onlyMembersWithActionsAreListed() {
+        var state = GroupState(me: mail)
+        var panes = MenuBarMember(id: "consulting.mp.panes", name: "Panes", symbol: "square", order: 40)
+        state.heard(panes, at: start)
+        #expect(state.membersWithActions.isEmpty)
+        panes.actions = [.init(id: "settings", title: "Settings…")]
+        state.heard(panes, at: start)
+        #expect(state.membersWithActions.map(\.id) == [panes.id])
+    }
+
     @Test func badgesAddUp() {
         var state = GroupState(me: mail)
         state.updateMe { $0.badge = 2 }
@@ -77,6 +93,8 @@ struct GroupStateTests {
         let messages: [Message] = [
             .hello(mail), .query(from: mail.id), .bye(mail.id),
             .open(target: mail.id, anchor: .init(x: 1, y: 2, width: 3, height: 4)),
+            .perform(target: mail.id, action: "quit"),
+            .hello(MenuBarMember(id: "p", name: "Panes", symbol: "square", actions: [.init(id: "quit", title: "Quit Panes")])),
         ]
         for message in messages {
             #expect(Message(userInfo: message.userInfo) == message)
