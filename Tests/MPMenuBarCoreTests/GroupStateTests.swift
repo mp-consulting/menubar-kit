@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-@testable import MPMenuBarKit
+@testable import MPMenuBarCore
 import Testing
 
 struct GroupStateTests {
@@ -60,6 +60,15 @@ struct GroupStateTests {
         var state = GroupState(me: mail)
         state.heard(mail, at: start)
         #expect(!state.isGrouped)
+    }
+
+    @Test func sandboxedSendersAreReadFromTheObject() {
+        let message = Message.perform(target: mail.id, action: "quit")
+        let fromSandbox = Notification(name: Message.name, object: message.encoded, userInfo: nil)
+        #expect(Message(notification: fromSandbox) == message)
+        let fromOlderMember = Notification(name: Message.name, object: nil, userInfo: message.userInfo)
+        #expect(Message(notification: fromOlderMember) == message)
+        #expect(Message(notification: Notification(name: Message.name, object: "junk", userInfo: nil)) == nil)
     }
 
     @Test func olderMembersStillDecode() {

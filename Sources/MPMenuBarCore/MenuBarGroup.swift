@@ -64,7 +64,7 @@ public final class MenuBarGroup {
     public func start() {
         guard observers.isEmpty else { return }
         observers.append(center.addObserver(forName: Message.name, object: nil, queue: .main) { [weak self] note in
-            let message = Message(userInfo: note.userInfo)
+            let message = Message(notification: note)
             MainActor.assumeIsolated { if let message { self?.receive(message) } }
         })
         observers.append(NotificationCenter.default.addObserver(
@@ -135,7 +135,9 @@ public final class MenuBarGroup {
     }
 
     private func send(_ message: Message) {
-        center.postNotificationName(Message.name, object: nil, userInfo: message.userInfo, deliverImmediately: true)
+        center.postNotificationName(
+            Message.name, object: message.encoded,
+            userInfo: Message.isSandboxed ? nil : message.userInfo, deliverImmediately: true)
     }
 
     // MARK: Shared icon

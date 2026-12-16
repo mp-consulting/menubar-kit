@@ -5,6 +5,10 @@ Panes, Homeswift Wingman). A Swift package each app links; no helper process.
 
 ## Layout
 
+Two products: `MPMenuBarCore` (everything below but `MenuBarPanel`; AppKit only) and `MPMenuBarKit` (re-exports the
+core and adds the SwiftUI `MenuBarPanel`). Homeswift Wingman's AppKit bundle runs inside a Catalyst app and must not
+load a second SwiftUI runtime, so it links the core alone.
+
 | File | What it is |
 |---|---|
 | `GroupState` | Pure state: this app (`MenuBarMember`), the others it has heard from, the leader, badge totals, pruning |
@@ -32,6 +36,10 @@ swift package --package-path ~/dev/apple-mail-mcp unedit menubar-kit
 - **The wire format is shared by apps released apart.** An older app keeps running next to a newer one, so never
   change or remove a `Message` case or a `MenuBarMember` field: add new ones as optional, and bump the notification
   name (`…v1`) only for a change old members cannot ignore.
+- **Sandboxed members (Wingman's App Store build).** macOS drops a distributed notification a sandboxed app posts with
+  a `userInfo` ("thwarted by sandboxing"); one with only a string `object` goes through, and a sandboxed app receives
+  both. So every message travels as the `object`, and also as `userInfo` (for members on 0.3.1 and older) when the
+  sender is not sandboxed (`Message.isSandboxed`, from `APP_SANDBOX_CONTAINER_ID`).
 - Members are taken to have quit after `GroupState.timeout` (12 s) without a `hello`; the heartbeat is 4 s.
 - Alone, an app keeps its own icon: the group exists only with two or more members.
 - The leader builds the shared menus, so a feature there only shows once the leader's kit has it: move every app to

@@ -13,8 +13,11 @@ app drawing the icon quits or crashes, the next one takes over within a few seco
 ## Use
 
 ```swift
-.package(url: "https://github.com/mp-consulting/menubar-kit.git", from: "0.1.0")
+.package(url: "https://github.com/mp-consulting/menubar-kit.git", from: "0.3.2")
 ```
+
+Link `MPMenuBarKit` (the group and a SwiftUI panel), or `MPMenuBarCore` (the group alone, AppKit only) in code
+that must not load SwiftUI. Sandboxed apps (Mac App Store) can join: messages travel in a form the sandbox allows.
 
 ```swift
 import MPMenuBarKit
