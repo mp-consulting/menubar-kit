@@ -37,7 +37,6 @@ public final class MenuBarGroup {
 
     @ObservationIgnored private var state: GroupState
     @ObservationIgnored private let onOpen: (NSRect) -> Void
-    @ObservationIgnored private let symbol: String
     @ObservationIgnored private var statusItem: NSStatusItem?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var timer: Timer?
@@ -48,11 +47,9 @@ public final class MenuBarGroup {
 
     /// - Parameters:
     ///   - member: this app. Its `id` defaults to the bundle identifier in the usual case.
-    ///   - sharedSymbol: the SF Symbol of the shared icon, when this app draws it.
     ///   - onOpen: show this app's panel under the given rectangle (screen coordinates).
-    public init(member: MenuBarMember, sharedSymbol: String = "square.grid.2x2", onOpen: @escaping (NSRect) -> Void) {
+    public init(member: MenuBarMember, onOpen: @escaping (NSRect) -> Void) {
         state = GroupState(me: member)
-        symbol = sharedSymbol
         self.onOpen = onOpen
         isEnabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
     }
@@ -144,11 +141,8 @@ public final class MenuBarGroup {
             statusItem = item
         }
         let badge = state.totalBadge
-        let name = badge > 0 ? "\(symbol).fill" : symbol
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)
-            ?? NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-        image?.isTemplate = true
-        statusItem?.button?.image = image
+        // The "MP" badge (SharedIcon): filled while an app has something waiting.
+        statusItem?.button?.image = badge > 0 ? SharedIcon.active : SharedIcon.standard
         statusItem?.button?.title = badge > 0 ? "\(badge)" : ""
         statusItem?.button?.toolTip = state.hasProblem ? "An app needs attention" : nil
     }
