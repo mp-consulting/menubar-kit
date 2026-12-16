@@ -141,7 +141,7 @@ public final class MenuBarGroup {
             statusItem = item
         }
         let badge = state.totalBadge
-        // The "MP" badge (SharedIcon): filled while an app has something waiting.
+        // The "MP" badge (SharedIcon, Artwork/): filled while an app has something waiting.
         statusItem?.button?.image = badge > 0 ? SharedIcon.active : SharedIcon.standard
         statusItem?.button?.title = badge > 0 ? "\(badge)" : ""
         statusItem?.button?.toolTip = state.hasProblem ? "An app needs attention" : nil

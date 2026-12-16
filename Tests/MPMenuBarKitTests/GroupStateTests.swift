@@ -90,9 +90,8 @@ struct SharedIconTests {
     @Test func templatesOfMenuBarSize() {
         for image in [SharedIcon.standard, SharedIcon.active] {
             #expect(image.isTemplate)
-            #expect(image.size.height <= 18)
-            let rep = image.bestRepresentation(for: NSRect(origin: .zero, size: image.size), context: nil, hints: nil)
-            #expect(rep != nil)
+            #expect(image.size == NSSize(width: 18, height: 18))
+            #expect(image.representations.map(\.pixelsWide).sorted() == [18, 36])
         }
     }
 }
