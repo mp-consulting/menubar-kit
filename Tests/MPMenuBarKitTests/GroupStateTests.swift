@@ -94,18 +94,17 @@ struct SharedIconTests {
         #expect(image.representations.map(\.pixelsWide).sorted() == [23, 46])
     }
 
-    @Test func activeIsBlackWithWhiteLetters() throws {
-        let image = SharedIcon.active
+    @Test func activeIsDarkPillWithWhiteContent() throws {
+        let image = SharedIcon.active(count: 3)
         #expect(!image.isTemplate)
-        #expect(image.size == NSSize(width: 23, height: 18))
+        #expect(image.size.height >= 19)
+        #expect(SharedIcon.active(count: 128).size.width > image.size.width)
+        #expect(SharedIcon.active(count: 3, barHeight: 37).size.height == 31)
         let tiff = try #require(image.tiffRepresentation)
         let rep = try #require(NSBitmapImageRep(data: tiff))
-        // Corner: outside the badge. Edge of the box: black. Somewhere inside the letters: white.
-        let corner = try #require(rep.colorAt(x: 0, y: 0))
-        #expect(corner.alphaComponent < 0.1)
         let colors = (0..<rep.pixelsHigh).flatMap { y in (0..<rep.pixelsWide).compactMap { rep.colorAt(x: $0, y: y) } }
-            .filter { $0.alphaComponent > 0.9 }.map { $0.usingColorSpace(.deviceRGB)!.brightnessComponent }
-        #expect(colors.contains { $0 < 0.1 })
+            .filter { $0.alphaComponent > 0.85 }.map { $0.usingColorSpace(.deviceRGB)!.brightnessComponent }
+        #expect(colors.contains { $0 < 0.15 })
         #expect(colors.contains { $0 > 0.9 })
     }
 }
